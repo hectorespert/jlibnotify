@@ -28,8 +28,7 @@ jobs:
           gpg-private-key: ${{ secrets.MAVEN_GPG_PRIVATE_KEY }}
           gpg-passphrase: MAVEN_GPG_PASSPHRASE
 
-      - name: Test with Maven
-        run: ./mvnw -B verify -P deploy
-
-      - name: Test site generation
-        run: ./mvnw -B site
+      # One invocation on purpose: japicmp resolves the project's own artifact, which only the
+      # reactor of the build that packaged it can serve (it is never installed in CI).
+      - name: Test with Maven and site generation
+        run: ./mvnw -B verify -P deploy site

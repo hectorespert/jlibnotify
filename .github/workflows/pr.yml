@@ -25,8 +25,7 @@ jobs:
           distribution: 'temurin'
           cache: maven
       
-      - name: Test with Maven
-        run: ./mvnw -B verify
-
-      - name: Test site generation
-        run: ./mvnw -B site
+      # One invocation on purpose: japicmp resolves the project's own artifact, which only the
+      # reactor of the build that packaged it can serve (it is never installed in CI).
+      - name: Test with Maven and site generation
+        run: ./mvnw -B verify site
