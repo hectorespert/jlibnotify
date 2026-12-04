@@ -21,7 +21,7 @@ The Maven wrapper is checked in; always use `./mvnw`.
 ./mvnw test                   # unit tests only (Surefire, *Test classes)
 ./mvnw verify -DskipITs       # skip the native-dependent integration tests
 ./mvnw verify -DskipPitest    # skip the mutation analysis
-./mvnw site                   # generate the Maven site (also checked in CI)
+./mvnw verify site            # build and generate the Maven site, in one invocation (as CI does)
 ./mvnw clean                  # also cleans the generated .flattened-pom.xml
 ```
 
@@ -137,9 +137,15 @@ bump a version by editing `<version>`** — the tag name is the version.
   after touching comments — without `clean` the plugin skips regeneration and reports nothing.
 - The site reports come from the `<reporting>` section: Javadoc, the cross-referenced sources
   (JXR), the Surefire/Failsafe test results, the JaCoCo coverage, the PIT mutation coverage and the
-  japicmp API compatibility report. Most of them read what the build left in `target`, so `site` has to run in a workspace
-  where `verify` already ran — that is what CI does. A bare `mvnw site` on a clean checkout
-  silently omits the test and coverage reports and fails on japicmp, which needs the built jar.
+  japicmp API compatibility report. Most of them read what the build left in `target`, and
+  japicmp (0.24 onwards) also resolves the project's own artifact for its classpath, which Maven
+  only serves from the reactor of the invocation that packaged it or from the local repository.
+  So run `verify site` as one command, as CI does: a separate `mvnw site` after `verify` fails on
+  japicmp with `Could not find artifact es.blackleg:jlibnotify:jar:<version>` unless the jar was
+  installed, and on a clean checkout it also silently omits the test and coverage reports. Do not
+  paper over it with japicmp's `ignoreMissingNewVersion`: it would also skip the comparison
+  silently when the built jar is missing. The release build is unaffected, since `deploy`
+  installs the jar before its `site` step.
   `-DskipPitest` and `site` in the same command fail the same way: PIT's report mojo aborts the
   whole site when `target/pit-reports` is missing, rather than skipping itself.
 - **The Checkstyle ruleset in `checkstyle.xml` encodes the conventions of this file**, not a general
